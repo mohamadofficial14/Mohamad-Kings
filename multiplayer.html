@@ -40,10 +40,10 @@
     <h2 style="color: #FF8C00;">📜 THE REVOLUTIONARY RULES</h2>
     <ul>
       <li><strong>The Soldier (🛡️):</strong> Moves up to 1 square forward.</li>
-      <li><strong>The Car (🏎️):</strong> High speed! Moves up to 5 squares. 💨</li>
+      <li><strong>The Car (🏎️):</strong> Moves up to 2 squares vertically or horizontally. 💨</li>
       <li><strong>The Minister (🕌):</strong> Spiritual powerhouse. Moves up to 6 squares vertically/horizontally.</li>
       <li><strong>The King (👑):</strong> Majestic. Moves up to 2 squares in any direction.</li>
-      <li><strong>The Horse (🐎):</strong> Infinite Galloper! (Unlimited range in this version).</li>
+      <li><strong>The Horse / Unicorn (🐎 / 🦄):</strong> Moves 1 square in any direction.</li>
     </ul>
   </div>
 
@@ -141,12 +141,12 @@ function isValidMove(fR, fC, tR, tC) {
     if (piece === '🛡️' || piece === '💂') return dc === 0 && dr === 1;
     // King (Moves up to 2 squares)
     if (piece === '👑' || piece === '🤴') return (dr <= 2 && dc <= 2);
-    // Car (Moves up to 5 squares)
-    if (piece === '🏎️' || piece === '🚙') return (dr <= 5 && dc <= 5);
+    // Car (Moves up to 2 squares orthogonally)
+    if (piece === '🏎️' || piece === '🚙') return ((dr <= 2 && dc === 0) || (dr === 0 && dc <= 2));
     // Minister (Moves up to 6 squares)
     if (piece === '🕌' || piece === '🕍') return ((dr <= 6 && dc === 0) || (dr === 0 && dc <= 6));
-    // Horse (Infinite Galloper)
-    if (piece === '🐎' || piece === '🦄') return (dr > 0 || dc > 0);
+    // Horse / Unicorn (Moves 1 square in any direction)
+    if (piece === '🐎' || piece === '🦄') return (dr <= 1 && dc <= 1);
     
     return false;
 }
