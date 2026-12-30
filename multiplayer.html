@@ -39,11 +39,12 @@
   <div id="rules-section" style="margin-top: 30px; text-align: left; max-width: 600px; margin-left: auto; margin-right: auto; background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
     <h2 style="color: #FF8C00;">📜 THE REVOLUTIONARY RULES</h2>
     <ul>
-      <li><strong>The Soldier (🛡️):</strong> Moves up to 1 square forward.</li>
-      <li><strong>The Car (🏎️):</strong> Moves up to 2 squares vertically or horizontally. 💨</li>
-      <li><strong>The Minister (🕌):</strong> Spiritual powerhouse. Moves up to 6 squares vertically/horizontally.</li>
-      <li><strong>The King (👑):</strong> Majestic. Moves up to 2 squares in any direction.</li>
+      <li><strong>The Soldier (🛡️ / 💂):</strong> Moves 1 square forward/backward (no jumping).</li>
+      <li><strong>The Car (🏎️ / 🚙):</strong> Moves up to 2 squares orthogonally (no jumping). 💨</li>
+      <li><strong>The Minister (🕌 / 🕍):</strong> Spiritual powerhouse. Moves up to 6 squares orthogonally (no jumping).</li>
+      <li><strong>The King (👑 / 🤴):</strong> Majestic. Moves up to 2 squares orthogonally or diagonally (no jumping).</li>
       <li><strong>The Horse / Unicorn (🐎 / 🦄):</strong> Moves 1 square in any direction.</li>
+      <li><strong>The Jester (🤡 / 🧌):</strong> Moves in an L-shape like a Chess Knight and can jump over pieces.</li>
     </ul>
   </div>
 
@@ -52,29 +53,141 @@ let selectedSquare = null;
 let currentTurn = 'orange';
 let gameActive = true;
 
-const orangeTeam = ['👑', '🛡️', '🕌', '🏎️', '🐎', '🏇', '💎'];
-const brownTeam  = ['🤴', '💂', '🕍', '🚙', '🦄', '🏇', '💠'];
+const orangeTeam = ['👑', '🛡️', '🕌', '🏎️', '🐎', '🏇', '💎', '🤡'];
+const brownTeam  = ['🤴', '💂', '🕍', '🚙', '🦄', '🏇', '💠', '🧌'];
 
 let gameState = Array(10).fill(null).map(() => Array(10).fill(' '));
-gameState[0] = ['🚙', ' ', ' ', '🕍', '🤴', '🦄', ' ', ' ', ' ', '🚙'];
+gameState[0] = ['🚙', '🧌', ' ', '🕍', '🤴', '🦄', ' ', '🧌', ' ', '🚙'];
 gameState[1] = Array(10).fill('💂');
-gameState[9] = ['🏎️', ' ', ' ', '🕌', '👑', '🐎', ' ', ' ', ' ', '🏎️'];
+gameState[9] = ['🏎️', '🤡', ' ', '🕌', '👑', '🐎', ' ', '🤡', ' ', '🏎️'];
 gameState[8] = Array(10).fill('🛡️');
 
-function canPlayerMove(playerColor) {
-    const team = (playerColor === 'orange') ? orangeTeam : brownTeam;
+function isPathClearOnBoard(board, fR, fC, tR, tC) {
+    const stepR = Math.sign(tR - fR);
+    const stepC = Math.sign(tC - fC);
+
+    let r = fR + stepR;
+    let c = fC + stepC;
+
+    while (r !== tR || c !== tC) {
+        if (board[r][c] !== ' ') {
+            return false;
+        }
+        r += stepR;
+        c += stepC;
+    }
+
+    return true;
+}
+
+function findKing(board, teamColor) {
+    const kingSymbol = teamColor === 'orange' ? '👑' : '🤴';
     for (let r = 0; r < 10; r++) {
         for (let c = 0; c < 10; c++) {
-            if (team.includes(gameState[r][c])) {
-                for (let tr = 0; tr < 10; tr++) {
-                    for (let tc = 0; tc < 10; tc++) {
-                        if (isValidMove(r, c, tr, tc)) return true;
+            if (board[r][c] === kingSymbol) {
+                return { row: r, col: c };
+            }
+        }
+    }
+    return null;
+}
+
+function isValidMoveOnBoard(board, turnColor, fR, fC, tR, tC) {
+    const piece = board[fR][fC];
+    const target = board[tR][tC];
+    const dr = Math.abs(tR - fR);
+    const dc = Math.abs(tC - fC);
+
+    const friendlyTeam = turnColor === 'orange' ? orangeTeam : brownTeam;
+    if (!friendlyTeam.includes(piece)) return false;
+    if (friendlyTeam.includes(target)) return false;
+    if (fR === tR && fC === tC) return false;
+
+    // Jester: L-shape knight move, can jump over pieces
+    if (piece === '🤡' || piece === '🧌') {
+        return (dr === 2 && dc === 1) || (dr === 1 && dc === 2);
+    }
+
+    // Soldier
+    if (piece === '🛡️' || piece === '💂') return dc === 0 && dr === 1;
+
+    // King (Moves up to 2 squares orthogonally or diagonally, no jumping)
+    if (piece === '👑' || piece === '🤴') {
+        const isOrthoOrDiag = (dr === 0 || dc === 0 || dr === dc);
+        if (dr <= 2 && dc <= 2 && isOrthoOrDiag) {
+            return isPathClearOnBoard(board, fR, fC, tR, tC);
+        }
+        return false;
+    }
+
+    // Car (Moves up to 2 squares orthogonally, no jumping)
+    if (piece === '🏎️' || piece === '🚙') {
+        if ((dr <= 2 && dc === 0) || (dr === 0 && dc <= 2)) {
+            return isPathClearOnBoard(board, fR, fC, tR, tC);
+        }
+        return false;
+    }
+
+    // Minister (Moves up to 6 squares orthogonally, no jumping)
+    if (piece === '🕌' || piece === '🕍') {
+        if ((dr <= 6 && dc === 0) || (dr === 0 && dc <= 6)) {
+            return isPathClearOnBoard(board, fR, fC, tR, tC);
+        }
+        return false;
+    }
+
+    // Horse / Unicorn (Moves 1 square in any direction)
+    if (piece === '🐎' || piece === '🦄') return (dr <= 1 && dc <= 1);
+    
+    return false;
+}
+
+function isKingInCheckOnBoard(board, kingTeamColor) {
+    const kingPos = findKing(board, kingTeamColor);
+    if (!kingPos) return false;
+
+    const attackerColor = kingTeamColor === 'orange' ? 'brown' : 'orange';
+    for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+            if (isValidMoveOnBoard(board, attackerColor, r, c, kingPos.row, kingPos.col)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function getAllLegalMoves(board, teamColor) {
+    const moves = [];
+    for (let fR = 0; fR < 10; fR++) {
+        for (let fC = 0; fC < 10; fC++) {
+            for (let tR = 0; tR < 10; tR++) {
+                for (let tC = 0; tC < 10; tC++) {
+                    if (isValidMoveOnBoard(board, teamColor, fR, fC, tR, tC)) {
+                        moves.push({ fR, fC, tR, tC });
                     }
                 }
             }
         }
     }
-    return false;
+    return moves;
+}
+
+function wouldMoveLeaveKingSafe(board, teamColor, move) {
+    const nextBoard = board.map(row => [...row]);
+    nextBoard[move.tR][move.tC] = nextBoard[move.fR][move.fC];
+    nextBoard[move.fR][move.fC] = ' ';
+    return !isKingInCheckOnBoard(nextBoard, teamColor);
+}
+
+function checkMateOrNoSafeMoves(board, defendingTeamColor) {
+    const legalMoves = getAllLegalMoves(board, defendingTeamColor);
+    if (legalMoves.length === 0) return true;
+    return !legalMoves.some(move => wouldMoveLeaveKingSafe(board, defendingTeamColor, move));
+}
+
+function canPlayerMove(playerColor) {
+    return getAllLegalMoves(gameState, playerColor).length > 0;
 }
 
 function botSpeak(message) {
@@ -128,46 +241,47 @@ function handleSquareClick(row, col) {
 }
 
 function isValidMove(fR, fC, tR, tC) {
-    const piece = gameState[fR][fC];
-    const target = gameState[tR][tC];
-    const dr = Math.abs(tR - fR), dc = Math.abs(tC - fC);
-
-    if ((currentTurn === 'orange' && orangeTeam.includes(target)) || 
-        (currentTurn === 'brown' && brownTeam.includes(target)) || 
-        (fR === tR && fC === tC)) return false;
-
-    // RULE UPDATES based on your "Revolutionary Rules":
-    // Soldier
-    if (piece === '🛡️' || piece === '💂') return dc === 0 && dr === 1;
-    // King (Moves up to 2 squares)
-    if (piece === '👑' || piece === '🤴') return (dr <= 2 && dc <= 2);
-    // Car (Moves up to 2 squares orthogonally)
-    if (piece === '🏎️' || piece === '🚙') return ((dr <= 2 && dc === 0) || (dr === 0 && dc <= 2));
-    // Minister (Moves up to 6 squares)
-    if (piece === '🕌' || piece === '🕍') return ((dr <= 6 && dc === 0) || (dr === 0 && dc <= 6));
-    // Horse / Unicorn (Moves 1 square in any direction)
-    if (piece === '🐎' || piece === '🦄') return (dr <= 1 && dc <= 1);
-    
-    return false;
+    return isValidMoveOnBoard(gameState, currentTurn, fR, fC, tR, tC);
 }
 
 function executeMove(row, col) {
     const fromRow = selectedSquare.row, fromCol = selectedSquare.col;
     const movingPiece = gameState[fromRow][fromCol], pieceOnTarget = gameState[row][col];
+    const attackerTurn = currentTurn;
 
     if (pieceOnTarget === '👑' || pieceOnTarget === '🤴') {
-       endGame(`FALLMATE! ${currentTurn.toUpperCase()} wins! 👑🏆`, "lime");
+       endGame(`FALLMATE! ${attackerTurn.toUpperCase()} wins! 👑🏆`, "lime");
     }
 
     gameState[row][col] = movingPiece;
     gameState[fromRow][fromCol] = ' ';
     
     if (gameActive) {
-        currentTurn = (currentTurn === 'orange') ? 'brown' : 'orange';
-        if (!canPlayerMove(currentTurn)) {
+        const nextTurn = (attackerTurn === 'orange') ? 'brown' : 'orange';
+        const isCheckmated = checkMateOrNoSafeMoves(gameState, nextTurn);
+        const inCheck = isKingInCheckOnBoard(gameState, nextTurn);
+
+        if (isCheckmated) {
+            endGame(
+                `CHECKMATE! ${attackerTurn.toUpperCase()} wins! (No safe moves for ${nextTurn.toUpperCase()} King.)`,
+                "lime"
+            );
+        } else if (!canPlayerMove(nextTurn)) {
             endGame("Stalemate! No legal moves left.", "cyan");
         } else {
-            document.getElementById('status').innerText = `${currentTurn.charAt(0).toUpperCase() + currentTurn.slice(1)}'s Turn`;
+            currentTurn = nextTurn;
+            const statusDisplay = document.getElementById('status');
+            if (inCheck) {
+                const label = currentTurn === 'orange' ? "Orange's Turn (البرتقالي)" : "Brown's Turn";
+                statusDisplay.innerText = `CHECK! ${currentTurn.toUpperCase()} King is in danger — ${label}`;
+                statusDisplay.style.color = "yellow";
+                botSpeak(`Check! ${currentTurn} King is in danger.`);
+            } else {
+                statusDisplay.innerText = currentTurn === 'orange'
+                    ? "Orange's Turn (البرتقالي)"
+                    : "Brown's Turn";
+                statusDisplay.style.color = "white";
+            }
         }
     }
     
