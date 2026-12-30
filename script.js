@@ -58,6 +58,24 @@ function checkInsufficientMaterial() {
     return false;
 }
 
+function isPathClear(fR, fC, tR, tC) {
+    const stepR = Math.sign(tR - fR);
+    const stepC = Math.sign(tC - fC);
+
+    let r = fR + stepR;
+    let c = fC + stepC;
+
+    while (r !== tR || c !== tC) {
+        if (gameState[r][c] !== ' ') {
+            return false;
+        }
+        r += stepR;
+        c += stepC;
+    }
+
+    return true;
+}
+
 // --- RESIGN BUTTON ---
 document.getElementById('resign-btn').onclick = () => {
     if (!gameActive) return;
@@ -141,8 +159,23 @@ function isValidMove(fR, fC, tR, tC) {
     if (fR === tR && fC === tC) return false;
 
     if (piece === '🛡️' || piece === '💂') return dc === 0 && dr === 1;
-    if (piece === '👑' || piece === '🤴' || piece === '🏎️' || piece === '🚙') return (dr <= 2 && dc <= 2);
-    if (piece === '🕌' || piece === '🕍') return ((dr <= 5 && dc === 0) || (dr === 0 && dc <= 5));
+
+    // Kings and Cars: up to 2 squares orthogonally (row/col) or diagonally (dr === dc)
+    if (piece === '👑' || piece === '🤴' || piece === '🏎️' || piece === '🚙') {
+        const isOrthoOrDiag = (dr === 0 || dc === 0 || dr === dc);
+        if (dr <= 2 && dc <= 2 && isOrthoOrDiag) {
+            return isPathClear(fR, fC, tR, tC);
+        }
+        return false;
+    }
+
+    if (piece === '🕌' || piece === '🕍') {
+        if ((dr <= 5 && dc === 0) || (dr === 0 && dc <= 5)) {
+            return isPathClear(fR, fC, tR, tC);
+        }
+        return false;
+    }
+
     if (piece === '🐎' || piece === '🦄') return (dr <= 1 && dc <= 1);
     
     return false;
