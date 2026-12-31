@@ -42,7 +42,7 @@
       <li><strong>The Soldier (🛡️ / 💂):</strong> Moves 1 square forward/backward (no jumping).</li>
       <li><strong>The Car (🏎️ / 🚙):</strong> Moves up to 2 squares orthogonally (no jumping). 💨</li>
       <li><strong>The Minister (🕌 / 🕍):</strong> Spiritual powerhouse. Moves up to 6 squares orthogonally (no jumping).</li>
-      <li><strong>The King (👑 / 🤴):</strong> Majestic. Moves up to 2 squares orthogonally or diagonally (no jumping).</li>
+      <li><strong>The King (👑 / 🤴):</strong> Majestic. Moves 1 square in any direction.</li>
       <li><strong>The Horse / Unicorn (🐎 / 🦄):</strong> Moves 1 square in any direction.</li>
       <li><strong>The Jester (🤡 / 🧌):</strong> Moves in an L-shape like a Chess Knight and can jump over pieces.</li>
     </ul>
@@ -111,14 +111,8 @@ function isValidMoveOnBoard(board, turnColor, fR, fC, tR, tC) {
     // Soldier
     if (piece === '🛡️' || piece === '💂') return dc === 0 && dr === 1;
 
-    // King (Moves up to 2 squares orthogonally or diagonally, no jumping)
-    if (piece === '👑' || piece === '🤴') {
-        const isOrthoOrDiag = (dr === 0 || dc === 0 || dr === dc);
-        if (dr <= 2 && dc <= 2 && isOrthoOrDiag) {
-            return isPathClearOnBoard(board, fR, fC, tR, tC);
-        }
-        return false;
-    }
+    // King (Moves 1 square in any direction)
+    if (piece === '👑' || piece === '🤴') return (dr <= 1 && dc <= 1);
 
     // Car (Moves up to 2 squares orthogonally, no jumping)
     if (piece === '🏎️' || piece === '🚙') {
@@ -278,6 +272,22 @@ function executeMove(row, col) {
                 botSpeak(`Check! ${currentTurn} King is in danger.`);
             } else {
                 statusDisplay.innerText = currentTurn === 'orange'
+                    ? "Orange's Turn (البرتقالي)"
+                    : "Brown's Turn";
+                statusDisplay.style.color = "white";
+            }
+        }
+    }
+    
+    selectedSquare = null;
+    drawBoard();
+}
+
+drawBoard();
+  </script>
+</body>
+</html>
+               statusDisplay.innerText = currentTurn === 'orange'
                     ? "Orange's Turn (البرتقالي)"
                     : "Brown's Turn";
                 statusDisplay.style.color = "white";
