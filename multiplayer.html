@@ -40,7 +40,8 @@
     <h2 style="color: #FF8C00;">📜 THE REVOLUTIONARY RULES</h2>
     <ul>
       <li><strong>The Soldier (🛡️ / 💂):</strong> Moves 1 square forward/backward (no jumping).</li>
-      <li><strong>The Car (🏎️ / 🚙):</strong> Moves up to 2 squares orthogonally (no jumping). 💨</li>
+      <li><strong>The Car (🏎️ / 🚙):</strong> Moves up to 10 squares orthogonally like a Rook (no jumping). 💨</li>
+      <li><strong>The Monkey (🐵 / 🦧):</strong> Moves up to 10 squares diagonally like a Bishop (no jumping).</li>
       <li><strong>The Minister (🕌 / 🕍):</strong> Spiritual powerhouse. Moves up to 6 squares orthogonally (no jumping).</li>
       <li><strong>The King (👑 / 🤴):</strong> Majestic. Moves 1 square in any direction.</li>
       <li><strong>The Horse / Unicorn (🐎 / 🦄):</strong> Moves 1 square in any direction.</li>
@@ -53,13 +54,13 @@ let selectedSquare = null;
 let currentTurn = 'orange';
 let gameActive = true;
 
-const orangeTeam = ['👑', '🛡️', '🕌', '🏎️', '🐎', '🏇', '💎', '🤡'];
-const brownTeam  = ['🤴', '💂', '🕍', '🚙', '🦄', '🏇', '💠', '🧌'];
+const orangeTeam = ['👑', '🛡️', '🕌', '🏎️', '🐵', '🐎', '🏇', '💎', '🤡'];
+const brownTeam  = ['🤴', '💂', '🕍', '🚙', '🦧', '🦄', '🏇', '💠', '🧌'];
 
 let gameState = Array(10).fill(null).map(() => Array(10).fill(' '));
-gameState[0] = ['🚙', '🧌', ' ', '🕍', '🤴', '🦄', ' ', '🧌', ' ', '🚙'];
+gameState[0] = ['🚙', '🦧', '🧌', '🕍', '🤴', '🦄', '🧌', '🦧', ' ', '🚙'];
 gameState[1] = Array(10).fill('💂');
-gameState[9] = ['🏎️', '🤡', ' ', '🕌', '👑', '🐎', ' ', '🤡', ' ', '🏎️'];
+gameState[9] = ['🏎️', '🐵', '🤡', '🕌', '👑', '🐎', '🤡', '🐵', ' ', '🏎️'];
 gameState[8] = Array(10).fill('🛡️');
 
 function isPathClearOnBoard(board, fR, fC, tR, tC) {
@@ -114,9 +115,17 @@ function isValidMoveOnBoard(board, turnColor, fR, fC, tR, tC) {
     // King (Moves 1 square in any direction)
     if (piece === '👑' || piece === '🤴') return (dr <= 1 && dc <= 1);
 
-    // Car (Moves up to 2 squares orthogonally, no jumping)
+    // Car (Moves up to 10 squares orthogonally like a Rook, no jumping)
     if (piece === '🏎️' || piece === '🚙') {
-        if ((dr <= 2 && dc === 0) || (dr === 0 && dc <= 2)) {
+        if ((dr <= 10 && dc === 0) || (dr === 0 && dc <= 10)) {
+            return isPathClearOnBoard(board, fR, fC, tR, tC);
+        }
+        return false;
+    }
+
+    // Monkey (Moves up to 10 squares diagonally like a Bishop, no jumping)
+    if (piece === '🐵' || piece === '🦧') {
+        if (dr === dc && dr <= 10) {
             return isPathClearOnBoard(board, fR, fC, tR, tC);
         }
         return false;
@@ -280,6 +289,14 @@ function executeMove(row, col) {
     }
     
     selectedSquare = null;
+    drawBoard();
+}
+
+drawBoard();
+  </script>
+</body>
+</html>
+ctedSquare = null;
     drawBoard();
 }
 
